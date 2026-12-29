@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>מעקב פענוח</title>
+<style>
+:root{--s:#1d7a4c;--d:#b56a00;--u:#b3261e}
+*{box-sizing:border-box}body{margin:0;font:17px/1.55 "Segoe UI",Arial,sans-serif;background:#f4f2ee;color:#22201c}
+header{padding:14px 20px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}h1{font-size:21px;margin:0}
+label{cursor:pointer}.k{display:inline-block;width:13px;height:13px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+#split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 20px 16px;height:calc(100vh - 150px);min-height:420px;direction:ltr}
+#split.stack{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+.pane{overflow:auto;border-radius:6px;background:#fff;border:1px solid #cfc8bc}
+.sheet{position:relative;width:calc(var(--z,1.6)*100%);aspect-ratio:var(--ar);container-type:inline-size}#photo img{display:block;width:100%;height:100%}
+#text .w{position:absolute;direction:rtl;text-align:center;white-space:nowrap;padding:0;font-size:1.5cqw;line-height:1.5;overflow:visible}
+#text .w.title{font-size:2.3cqw}#text .no{position:absolute;right:.6cqw;font-size:1.1cqw;color:#6b655b}
+#text .wait{position:absolute;left:3%;width:93%;direction:rtl;font-size:1.3cqw;color:#6b655b;text-align:center;background:repeating-linear-gradient(45deg,#eee9e0 0 8px,#f7f4ee 8px 16px)}
+.b{position:absolute;border:0;border-bottom:3px solid;background:none;padding:0;cursor:pointer;border-radius:2px}
+.s{--c:var(--s)}.d{--c:var(--d)}.u{--c:var(--u)}.b{border-color:var(--c)}
+.b:hover,.b:focus-visible,.b.on{background:color-mix(in srgb,var(--c) 28%,transparent);outline:2px solid var(--c)}
+.clean .b:not(:hover):not(.on):not(:focus-visible){border-color:transparent}
+.todo{position:absolute;left:2%;width:95%;background:#fff5;pointer-events:none}.clean .todo{display:none}
+#tip{position:fixed;z-index:5;width:330px;max-width:94vw;background:#fff;border-radius:8px;box-shadow:0 6px 24px #0005;padding:12px 14px;pointer-events:none;display:none}
+#tip canvas{width:100%;display:block;border-radius:4px;background:#ddd}#tip b{font-size:27px;display:block;line-height:1.4}#tip small{font-size:15px;color:#5a554c;display:block}
+.tag{color:var(--c);font-weight:600}
+.w{border:0;background:none;font:inherit;cursor:pointer;border-bottom:2px solid var(--c);color:inherit}.w.on,.w:hover{background:color-mix(in srgb,var(--c) 22%,transparent)}
+#edit{margin:0 20px 30px;background:#fff;border-radius:8px;padding:14px 18px}#edit input{font:inherit;padding:6px 10px;width:min(420px,100%)}#edit button{font:inherit;padding:6px 14px;cursor:pointer}#out{white-space:pre-wrap;user-select:text}
+select{font:inherit;padding:4px 8px}#log,#mx{margin:0 20px 16px}#mi{max-width:100%;border-radius:6px}summary{cursor:pointer}
+</style></head><body>
+<header><h1>מעקב פענוח</h1><select id="doc" aria-label="מסמך"></select><span id="count"></span><span><span class="k" style="background:var(--s)"></span>בטוח</span><span><span class="k" style="background:var(--d)"></span>מסופק</span><span><span class="k" style="background:var(--u)"></span>לא נקרא</span><label><input type="checkbox" id="clean"> תמונה נקייה</label><label><input type="checkbox" id="stack"> זה מעל זה</label><label>הגדלה <input type="range" id="zoom" min="1" max="4" step="0.1" value="1.6"></label></header>
+<div id="split"><div class="pane" tabindex="0" aria-label="המקור"><div id="photo" class="sheet"><img id="im" alt="צילום המסמך"></div></div><div class="pane" tabindex="0" aria-label="התעתיק באותיות מודרניות"><div id="text" class="sheet"></div></div></div><div id="tip"></div>
+<section id="edit"><div id="sel">לחץ על מילה כדי להציע תיקון.</div><form id="f" hidden><input id="fix" aria-label="הקריאה שלך" placeholder="מה אתה קורא כאן?"> <button>שמור תיקון</button></form><div id="out"></div><button id="copy" hidden>העתק את התיקונים לשיחה</button></section>
+<details id="mx"><summary>מטריצת האותיות</summary><p id="ms"></p><img id="mi" alt="דוגמאות לכל אות מתוך מילים בטוחות" loading="lazy"></details>
+<details id="log"><summary>מה תוקן עד עכשיו</summary><ul></ul></details>
+<script src="documents/all.js"></script>
+<script>
+const DOCS=window.MANUSCRIPTS||[],$=i=>document.getElementById(i),P=$("photo"),X=$("text"),T=$("tip"),im=$("im"),[A,B]=document.querySelectorAll(".pane");
+const N={sure:"בטוח",doubtful:"מסופק",unread:"לא נקרא"},K={sure:"s",doubtful:"d",unread:"u"},mc=document.createElement("canvas").getContext("2d");
+let doc,sel,fixes={},lead;const key=()=>"manuscriptFixes:"+doc.id;
+const el=(t,c,x)=>{const e=document.createElement(t);e.className=c;if(x!=null)e.textContent=x;return e};
+function open(id){doc=DOCS.find(d=>d.id==id)||DOCS[0];const{width:W,height:H}=doc.image;
+ $("split").style.setProperty("--ar",W+"/"+H);im.src=doc.image.src;P.replaceChildren(im);X.replaceChildren();T.style.display="none";sel=null;$("f").hidden=true;$("sel").textContent="לחץ על מילה כדי להציע תיקון.";
+ try{fixes=JSON.parse(localStorage[key()]||"{}")}catch(e){fixes={}}
+ let done=0;const c={sure:0,doubtful:0,unread:0};
+ for(const l of doc.lines){const mid=(l.y[0]+l.y[1])/2,no=el("span","no",l.n);no.style.top=(l.y[0]-14)/H*100+"%";X.append(no);
+  if(!l.words.length){const t=el("div","todo"),q=el("div","wait","שורה "+l.n+" טרם נקראה");t.style.cssText=`top:${(mid-26)/H*100}%;height:${52/H*100}%`;q.style.top=(mid-20)/H*100+"%";P.append(t);X.append(q);continue}
+  done++;for(const w of l.words){c[w.status]++;const[x,y,ww,h]=w.box,a=el("button","b "+K[w.status]),b=el("button","w "+K[w.status],w.text);
+   a.setAttribute("aria-label",w.text);a.style.cssText=`left:${x/W*100}%;width:${ww/W*100}%;top:${y/H*100}%;height:${h/H*100}%`;
+   mc.font="100px 'Segoe UI',Arial";const f=Math.min(h*(l.title?.75:.5),ww*.94/(mc.measureText(w.text).width/100));
+   b.style.cssText=`left:${x/W*100}%;width:${ww/W*100}%;top:${y/H*100}%;height:${h/H*100}%;line-height:${h/W*100}cqw;font-size:${f/W*100}cqw`;
+   for(const e of[a,b]){const on=()=>{a.classList.add("on");b.classList.add("on");show(w,e)},off=()=>{a.classList.remove("on");b.classList.remove("on");T.style.display="none"};
+    e.onmouseenter=e.onfocus=on;e.onmouseleave=e.onblur=off;e.onclick=()=>{sel=w;$("sel").textContent=`מילה ${w.id}: ${w.text}`;$("f").hidden=false;$("fix").value=fixes[w.id]?.[1]||"";$("fix").focus({preventScroll:true})}}
+   P.append(a);X.append(b)}}
+ $("count").textContent=`${done} מתוך ${doc.lines.length} שורות · ${c.sure} מילים בטוחות, ${c.doubtful} מסופקות, ${c.unread} לא נקראו`;
+ $("log").querySelector("ul").replaceChildren(...(doc.corrections||[]).map(c=>el("li","",`${c.at}: "${c.before}" תוקן ל"${c.after}". ${c.why}`)));
+ $("mx").hidden=!doc.matrix;if(doc.matrix){const m=doc.matrix;$("mi").src=`documents/${doc.id}/matrix.png`;$("ms").textContent=`${m.examples} דוגמאות מתוך ${m.splitWords} מילים. בבדיקה על מילים שלא נלמדו, האות הנכונה הייתה ההצעה הראשונה ב־${Math.round(m.firstAll*100)}% ובין שלוש הראשונות ב־${Math.round(m.top3All*100)}%. מתחת לכל דוגמה: מספר המילה.`}
+ list();right()}
+function show(w,e){const[x,y,ww,h]=w.box,m=14,c=el("canvas","");c.width=(ww+2*m)*3;c.height=(h+2*m)*3;c.getContext("2d").drawImage(im,x-m,y-m,ww+2*m,h+2*m,0,0,c.width,c.height);
+ const basis=w.basis||{sure:doc.defaultBasis,doubtful:"קריאה מסופקת",unread:"טרם נקרא"}[w.status];
+ T.className=K[w.status];T.replaceChildren(c,el("b","",w.text),el("span","tag",N[w.status]+" · מילה "+w.id),el("div","",w.meaning),el("small","","על סמך: "+basis),el("small","",w.match?.length?"אותיות דומות במטריצה (מימין לשמאל): "+w.match.map(p=>p.map(c=>c[0].replace("·","")).join("/")).join(" · "):""));
+ T.style.display="block";const r=e.getBoundingClientRect(),th=T.offsetHeight,q=T.offsetWidth;T.style.left=Math.max(8,Math.min(innerWidth-q-8,r.left+r.width/2-q/2))+"px";T.style.top=(r.bottom+th+10<innerHeight?r.bottom+10:Math.max(8,r.top-th-10))+"px"}
+function list(){const r=Object.entries(fixes).map(([i,f])=>`מילה ${i}: ${f[0]} ← ${f[1]}`).join("\n");$("out").textContent=r&&`${doc.id}\n${r}`;$("copy").hidden=!r}
+$("f").onsubmit=e=>{e.preventDefault();const v=$("fix").value.trim();if(v)fixes[sel.id]=[sel.text,v];else delete fixes[sel.id];try{localStorage[key()]=JSON.stringify(fixes)}catch(e){}list()};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("out").textContent);$("copy").textContent="הועתק"}catch(e){getSelection().selectAllChildren($("out"))}};
+for(const[x,y]of[[A,B],[B,A]]){x.onpointerenter=x.onfocusin=()=>lead=x;x.onscroll=()=>{T.style.display="none";if(lead&&lead!==x)return;y.scrollLeft=x.scrollLeft;y.scrollTop=x.scrollTop}}
+function right(){for(const x of[A,B]){x.scrollLeft=x.scrollWidth;x.scrollTop=doc?doc.lines[0].y[0]/doc.image.height*x.scrollHeight-70:0}}
+$("zoom").oninput=e=>{$("split").style.setProperty("--z",e.target.value);right()};$("stack").onchange=e=>{$("split").classList.toggle("stack",e.target.checked);right()};$("clean").onchange=e=>P.classList.toggle("clean",e.target.checked);
+for(const d of DOCS){const o=el("option","",d.title);o.value=d.id;$("doc").append(o)}
+$("doc").onchange=e=>open(e.target.value);if(DOCS.length)open(DOCS[0].id);else $("count").textContent="אין מסמכים. הרץ את sync.py";
+</script></body></html>

@@ -1,0 +1,10 @@
+# Your own documents stay on your computer
+/manuscript-lab/
+__pycache__/
+*.pyc
+.venv/
+venv/
+# Generated while working on the demo
+/demo/documents/*/lines/
+/demo/documents/*/overview.png
+/demo/documents/*/boxes.png

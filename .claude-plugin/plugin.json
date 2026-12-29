@@ -1,0 +1,7 @@
+{
+  "name": "hebrew-manuscript-lab",
+  "description": "Decipher old Hebrew and Aramaic handwriting with a letter matrix, marked confidence and a split-screen viewer",
+  "version": "0.1.0",
+  "author": {"name": "sirpadk"},
+  "license": "MIT"
+}

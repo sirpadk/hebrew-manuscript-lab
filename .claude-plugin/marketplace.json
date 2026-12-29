@@ -1,0 +1,7 @@
+{
+  "name": "hebrew-manuscript-lab",
+  "owner": {"name": "sirpadk"},
+  "plugins": [
+    {"name": "hebrew-manuscript-lab", "source": "./", "description": "Decipher old Hebrew and Aramaic handwriting"}
+  ]
+}
